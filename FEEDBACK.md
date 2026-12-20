@@ -91,10 +91,10 @@ Running list of user feedback. Newest first. Status: ☐ open · ◐ in progress
 
 ## 2026-08-30 · round 5
 
-- ◐ **Canvas editing for FX & images** — drag elements on the preview, scale with handles, light snapping (canvas center, margins, other elements), works for FX components and images.
-- ◐ **Animate in/out for all elements** — per-clip enter/exit animation (fade, slide, pop) with duration.
-- ◐ **Bug: microphone** — `navigator.mediaDevices` is undefined in the WKWebView (views:// isn't a secure context). Fix: record in the main process via ffmpeg/avfoundation; renderer keeps MediaRecorder for browser mode.
-- ◐ **Bug: transcript says whisper not installed** — engine detection is cached from app start; re-detect before failing and report exactly what's missing.
+- ☑ **Canvas editing for FX & images** — drag elements on the preview, scale with handles, light snapping (canvas center, margins, other elements), works for FX components and images. → 272063c (v0.4.0), render support in 5127c6f
+- ☑ **Animate in/out for all elements** — per-clip enter/exit animation (fade, slide, pop) with duration. → 272063c (v0.4.0), render support in 5127c6f
+- ☑ **Bug: microphone** — `navigator.mediaDevices` is undefined in the WKWebView (views:// isn't a secure context). Fix: record in the main process via ffmpeg/avfoundation; renderer keeps MediaRecorder for browser mode. → 272063c (v0.4.0)
+- ☑ **Bug: transcript says whisper not installed** — engine detection is cached from app start; re-detect before failing and report exactly what's missing. → 272063c (v0.4.0)
 
 ## 2026-08-30 · round 4
 
