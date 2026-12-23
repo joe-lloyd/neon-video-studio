@@ -30,22 +30,35 @@ export function exportEncoderArgs(encoder: ExportEncoder, { crf, preset }: Encod
   }
 }
 
-/** NVENC can be compiled in without a card, or with a card too old for these options, so encode a few frames with them. */
-function works(ffmpeg: string, encoder: ExportEncoder): Promise<boolean> {
+export interface ExportSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * NVENC can be compiled in without a card, with a card too old for these options, or be asked for a frame it
+ * cannot take (H.264 stops at 4096 pixels), so encode a few frames of the real size with the real options.
+ */
+function works(ffmpeg: string, encoder: ExportEncoder, { width, height }: ExportSize, signal?: AbortSignal): Promise<boolean> {
+  const size = `${width - (width % 2)}x${height - (height % 2)}`;
   const args = [
     '-hide_banner', '-nostdin', '-loglevel', 'error',
-    '-f', 'lavfi', '-i', 'color=c=black:s=1280x720:r=30', '-frames:v', '5',
+    '-f', 'lavfi', '-i', `color=c=black:s=${size}:r=30`, '-frames:v', '5',
     ...exportEncoderArgs(encoder, { crf: 18, preset: 'medium' }), '-pix_fmt', 'yuv420p', '-f', 'null', '-',
   ];
   return new Promise((resolve) => {
-    const child = spawn(ffmpeg, args, { stdio: 'ignore', timeout: PROBE_TIMEOUT_MS });
+    const child = spawn(ffmpeg, args, { stdio: 'ignore', timeout: PROBE_TIMEOUT_MS, ...(signal && { signal }) });
     child.once('error', () => resolve(false));
     child.once('close', (code) => resolve(code === 0));
   });
 }
 
 /** `wanted` is NEON_EXPORT_ENCODER: "libx264" keeps the export on the processor, for the smallest file. */
-export async function pickExportEncoder(ffmpeg: string, wanted = process.env['NEON_EXPORT_ENCODER']): Promise<ExportEncoder> {
+export async function pickExportEncoder(
+  ffmpeg: string,
+  size: ExportSize,
+  { wanted = process.env['NEON_EXPORT_ENCODER'], signal }: { wanted?: string | undefined; signal?: AbortSignal } = {},
+): Promise<ExportEncoder> {
   if (wanted === 'libx264' || process.platform === 'darwin') return 'libx264';
-  return (await works(ffmpeg, 'h264_nvenc')) ? 'h264_nvenc' : 'libx264';
+  return (await works(ffmpeg, 'h264_nvenc', size, signal)) ? 'h264_nvenc' : 'libx264';
 }

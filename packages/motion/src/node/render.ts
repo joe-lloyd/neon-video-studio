@@ -242,7 +242,7 @@ export async function renderMedia(opts: RenderMediaOptions): Promise<RenderMedia
     if (ctrl.signal.aborted) throw abortError(ctrl.signal);
 
     let encoderStderr = '';
-    const codec = await pickExportEncoder(bins.ffmpeg);
+    const codec = await pickExportEncoder(bins.ffmpeg, { width, height }, { signal: ctrl.signal });
     if (ctrl.signal.aborted) throw abortError(ctrl.signal);
     log(`encoder: ${codec}`);
     encoder = spawnEncoder(bins, { fps, width, height, crf: opts.crf ?? 18, preset: opts.x264Preset ?? 'medium', encoder: codec, out: videoPath });
