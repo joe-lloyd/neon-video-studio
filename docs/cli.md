@@ -319,6 +319,11 @@ neon-cli render status <jobId> · render cancel <jobId>
 neon-cli render --headless --project ./MyProject.neon --output out.mp4 [--preset draft]   # no app required (needs the repo)
 ```
 
+Exports are H.264. On Windows and Linux the graphics card encodes them with NVENC when a test encode
+works, at a level that looks the same as x264 CRF 18. That takes about a sixth of the processor time and
+makes files that are up to about 60 % larger. Set `NEON_EXPORT_ENCODER=libx264` for the app to keep the
+smaller x264 files. The render log names the encoder.
+
 Installed apps don't need the source repo: the first render downloads a self-contained **render
 runtime** (render worker + compositions + bundler, published with every release) to
 `~/.neon-video/render-runtime/v<version>` and keeps using it. Override the location with
