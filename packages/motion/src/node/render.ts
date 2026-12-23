@@ -11,6 +11,7 @@ import type { AudioFrameEntry, RenderInit } from './protocol.ts';
 import { launchBrowser, type Browser } from './browser.ts';
 import type { CdpSession } from './cdp.ts';
 import { mixAudio, MIX_CHANNELS, MIX_SAMPLE_RATE } from './audio.ts';
+import { exportEncoderArgs, pickExportEncoder, type ExportEncoder } from './encoder.ts';
 import { defaultBinaries, type FfmpegBinaries } from './probe.ts';
 import { startRenderServer, type RenderServer } from './server.ts';
 
@@ -37,7 +38,7 @@ export interface RenderMediaOptions {
   /** Inclusive [from, to] in composition frames; null/undefined = all frames. */
   frameRange?: [number, number] | null;
   outputPath: string;
-  /** x264 CRF (default 18). */
+  /** Quality as an x264 CRF (default 18). A hardware encoder gets the level that looks the same. */
   crf?: number;
   /** x264 preset (default "medium"). */
   x264Preset?: string;
@@ -148,7 +149,7 @@ export async function openTab(browser: Browser, url: string, init: RenderInit, o
   return { session };
 }
 
-function spawnEncoder(bins: FfmpegBinaries, opts: { fps: number; width: number; height: number; crf: number; preset: string; out: string }): ChildProcess {
+function spawnEncoder(bins: FfmpegBinaries, opts: { fps: number; width: number; height: number; crf: number; preset: string; encoder: ExportEncoder; out: string }): ChildProcess {
   const rate = fpsToRational(opts.fps);
   const filters: string[] = [];
   // yuv420p needs even dimensions: drop the odd last row/column rather than rescaling.
@@ -159,7 +160,7 @@ function spawnEncoder(bins: FfmpegBinaries, opts: { fps: number; width: number; 
     '-hide_banner', '-nostdin', '-loglevel', 'error', '-y',
     '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', rate, '-i', 'pipe:0',
     '-vf', filters.join(','),
-    '-c:v', 'libx264', '-preset', opts.preset, '-crf', String(opts.crf),
+    ...exportEncoderArgs(opts.encoder, opts),
     '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
     '-r', rate, '-an',
     opts.out,
@@ -241,7 +242,10 @@ export async function renderMedia(opts: RenderMediaOptions): Promise<RenderMedia
     if (ctrl.signal.aborted) throw abortError(ctrl.signal);
 
     let encoderStderr = '';
-    encoder = spawnEncoder(bins, { fps, width, height, crf: opts.crf ?? 18, preset: opts.x264Preset ?? 'medium', out: videoPath });
+    const codec = await pickExportEncoder(bins.ffmpeg);
+    if (ctrl.signal.aborted) throw abortError(ctrl.signal);
+    log(`encoder: ${codec}`);
+    encoder = spawnEncoder(bins, { fps, width, height, crf: opts.crf ?? 18, preset: opts.x264Preset ?? 'medium', encoder: codec, out: videoPath });
     children.add(encoder);
     encoder.stderr!.on('data', (c: Buffer) => {
       encoderStderr = (encoderStderr + c.toString('utf8')).slice(-8000);
